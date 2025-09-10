@@ -14,7 +14,6 @@ SMDR Sleuth is a tool for ingesting Avaya IP Office SMDR data, storing it locall
 Create a `docker-compose.yml` file like the following:
 
 ```yaml
-version: '3.8'
 services:
   smdr-sleuth:
     image: aarondyck/smdr-sleuth:latest

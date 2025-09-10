@@ -15,9 +15,10 @@ uvicorn backend.api:app --host 0.0.0.0 --port 8000 &
 echo "Starting SMDR TCP server..."
 python backend/smdr_server.py &
 
-# Start frontend (Vite)
+
+# Start frontend (production static server)
 cd web
-npm install
-npm run dev -- --host 0.0.0.0
+npm install --production
+npx serve -s dist -l 5173 &
 
 wait
