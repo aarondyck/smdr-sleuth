@@ -1,0 +1,529 @@
+{
+  "schema_name": "Avaya IP Office SMDR field definitions by version",
+  "schema_version": "1.0",
+  "last_reviewed": "2026-12-05",
+  "description": "Reference for the SMDR CSV record layout across IP Office releases. Fields are only ever appended to the right, so a field's position never changes. A record may have fewer fields than the version that produced it (older firmware); missing trailing fields mean the field did not exist yet. Field numbers are 1-based.",
+  "data_obtainable": {
+    "note": "Records from releases before 4.2 cannot be obtained from a live system. These definitions are kept for historical accuracy. From 4.2 onward, the IP Office sends records directly over TCP.",
+    "obtainable_from_version": "4.2"
+  },
+  "sources": [
+    {
+      "id": "smdr_enu_2003",
+      "title": "IP Office SMDR Installation & Reference Manual",
+      "document": "40DHB0002USDT Issue 3",
+      "date": "2003-10-27"
+    },
+    {
+      "id": "delta_server_smdr_2008",
+      "title": "IP Office Delta Server SMDR manual",
+      "document": "Issue 08c",
+      "date": "2008-10"
+    },
+    {
+      "id": "avaya_r12_2_field_reference",
+      "title": "Avaya IP Office Release 12.2 SMDR field reference",
+      "note": "Screenshots supplied by the project owner. Field labels, descriptions and the field 37 definition are taken from these."
+    },
+    {
+      "id": "third_party_parsers",
+      "title": "Third-party parser documentation (PBXDom, AGG Software, Logstash configurations)",
+      "note": "Used only to confirm field positions for releases 4.0 to 11. Not used for labels."
+    }
+  ],
+  "versions": [
+    {
+      "id": "delta_server_baseline",
+      "label": "Delta Server baseline",
+      "first_documented": "smdr_enu.pdf, Issue 3 (Oct 2003); examples from June 2002",
+      "transport": "Delta Server (Windows) writes SMDR.csv",
+      "header_row": true,
+      "field_count": 17,
+      "fields_present": [
+        1,
+        17
+      ],
+      "data_obtainable": false,
+      "open_questions": [
+        "The exact first IP Office firmware (1.x) that supported Delta Server SMDR is not stated in the manual. CTI documentation refers to this SMDR manual as early as September 2001."
+      ]
+    },
+    {
+      "id": "release_4_0",
+      "label": "Release 4.0",
+      "first_documented": "delta_server_smdr_2008 (Issue 08c)",
+      "transport": "Delta Server (log file, TCP polling, or COM port)",
+      "header_row": true,
+      "field_count": 27,
+      "fields_present": [
+        1,
+        27
+      ],
+      "fields_added": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "data_obtainable": false,
+      "open_questions": [
+        "Fields 18 and 19 (authorization) may have been added in release 4.0 or in an earlier 2.x or 3.x release. Not confirmed.",
+        "Issue 08c gives Ring Time as HH:MM:SS. The 2003 manual and later direct records use integer seconds."
+      ]
+    },
+    {
+      "id": "release_4_2",
+      "label": "Release 4.2 (direct output)",
+      "first_documented": "IP Office Release 4.2 direct SMDR output; 30-field captures from 2013-2014",
+      "transport": "Direct from IP Office over TCP/IP",
+      "header_row": false,
+      "field_count": 30,
+      "fields_present": [
+        1,
+        30
+      ],
+      "fields_added": [
+        28,
+        29,
+        30
+      ],
+      "data_obtainable": true,
+      "notes": [
+        "Records end with CR LF (0x0D 0x0A).",
+        "Call ID starts at 1,000,000 and increases by 1 per call. It resets after a system restart.",
+        "The IP Office buffers up to 3,000 records locally if the collector is offline, then discards the oldest.",
+        "Fields 28 to 30 are provided only by direct IP Office output, never by Delta Server.",
+        "Source for buffering and the 3,000-record limit: pasted reference text. Not in the screenshots."
+      ],
+      "open_questions": []
+    },
+    {
+      "id": "release_11",
+      "label": "Release 11",
+      "first_documented": "IP Office 500 R11 parser deployment (Logstash)",
+      "transport": "Direct from IP Office over TCP/IP",
+      "header_row": false,
+      "field_count": 35,
+      "fields_present": [
+        1,
+        35
+      ],
+      "fields_added": [
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "data_obtainable": true,
+      "open_questions": [
+        "The release between 4.2 and 11.0 that introduced fields 31 to 35 is not documented in the sources reviewed."
+      ],
+      "notes": [
+        "Field definitions for 31 to 35 are from the screenshots. The introducing release is from the pasted text and unverified."
+      ]
+    },
+    {
+      "id": "release_12_x",
+      "label": "Release 12.x (subscription era)",
+      "first_documented": "Localised Release 12.x manuals and subscription release notes",
+      "transport": "Direct from IP Office over TCP/IP",
+      "header_row": false,
+      "field_count": 37,
+      "fields_present": [
+        1,
+        37
+      ],
+      "fields_added": [
+        36,
+        37
+      ],
+      "data_obtainable": true,
+      "open_questions": [
+        "The release or service pack that introduced field 36 is not confirmed.",
+        "The introducing release for field 37 is not confirmed. The pasted reference text stopped at field 36, but the Release 12.2 field reference lists field 37."
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "number": 1,
+      "name": "Call Start Time",
+      "code_name": "call_start_time",
+      "legacy_name": "Call start",
+      "format": "YYYY/MM/DD HH:MM:SS, system time including any DST offset",
+      "description": "Call start time. Records for the same call (same Call ID) share this value. For forwarded calls with Call Splitting for Diverts enabled, it is the time the forward occurred, and the externally forwarded call keeps the original Call ID.",
+      "introduced_in": "delta_server_baseline",
+      "notes": [
+        "The 2003 manual's conference example prints DD/MM/YYYY. The field description and later records use YYYY/MM/DD."
+      ]
+    },
+    {
+      "number": 2,
+      "name": "Connected Time",
+      "code_name": "connected_time",
+      "legacy_name": "Call duration",
+      "format": "HH:MM:SS",
+      "description": "Duration of the connected part of the call segment. Excludes ringing, held and parked time. A lost or failed call shows 00:00:00.",
+      "introduced_in": "delta_server_baseline",
+      "notes": [
+        "Total segment duration = Connected Time + Ring Time + Hold Time + Park Time. Times are rounded up to the nearest second."
+      ]
+    },
+    {
+      "number": 3,
+      "name": "Ring Time",
+      "code_name": "ring_time",
+      "legacy_name": "Ring duration",
+      "format": "Integer seconds",
+      "description": "Ring duration in seconds. For inbound calls, the interval between the call arriving at the switch and being answered. This does not match the time the call rang at an individual extension. For outbound calls, the interval between the call being initiated and being answered at the remote end, if the trunk supports it. Analog trunks cannot detect remote answer and do not provide a ring duration for outbound calls.",
+      "introduced_in": "delta_server_baseline",
+      "notes": [
+        "Release 4.0 (Issue 08c, pasted text) shows HH:MM:SS. The screenshots and the 2003 manual use seconds, so seconds are used here."
+      ]
+    },
+    {
+      "number": 4,
+      "name": "Caller",
+      "code_name": "caller",
+      "format": "Text",
+      "description": "The caller's number. For a call that started at an extension, the extension number. For an external call, the CLI if available, otherwise blank. SIP trunks may include the IP address, for example 12345@192.0.2.123.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 5,
+      "name": "Direction",
+      "code_name": "direction",
+      "format": "I or O",
+      "description": "I for inbound, O for outbound. Internal calls between extensions are recorded as O.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 6,
+      "name": "Called Number",
+      "code_name": "called_number",
+      "legacy_name": "Called_number",
+      "format": "Text",
+      "description": "The number called by the system. Internal calls: the extension, group or short code. Inbound calls: the target extension. Outbound calls: the dialed digits. Voicemail: the user's own mailbox. For a transferred call, the original called number, not the transferring party.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 7,
+      "name": "Dialed Number",
+      "code_name": "dialed_number",
+      "legacy_name": "Dialled_number",
+      "format": "Text",
+      "description": "Same as Called Number for internal and outbound calls. For inbound calls, the DDI dialed by the caller.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 8,
+      "name": "Account Code",
+      "code_name": "account_code",
+      "legacy_name": "Account",
+      "format": "Text",
+      "description": "The last account code attached to the call.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 9,
+      "name": "Is Internal",
+      "code_name": "is_internal",
+      "legacy_name": "Is_Internal",
+      "format": "1 or 0",
+      "description": "1 if both parties on the call are internal, otherwise 0. Calls to destinations on other switches in a network are treated as internal.",
+      "introduced_in": "delta_server_baseline",
+      "notes": [
+        "Direction plus Is Internal gives the call type: I/0 incoming external, O/1 internal, O/0 outgoing external."
+      ]
+    },
+    {
+      "number": 10,
+      "name": "Call ID",
+      "code_name": "call_id",
+      "legacy_name": "Call ID",
+      "format": "Integer",
+      "description": "Identifier for the call. Records for one call share the same Call ID. Delta Server generated a 10-digit ID when a call ended. Direct output starts at 1,000,000 and resets to that value after each system restart.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 11,
+      "name": "Continuation",
+      "code_name": "continuation",
+      "legacy_name": "Continuation",
+      "format": "1 or 0",
+      "description": "1 if another record follows with the same Call ID, otherwise 0.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 12,
+      "name": "Party1 Device",
+      "code_name": "party1_device",
+      "legacy_name": "Party1Device",
+      "format": "Prefix and number: E<extension> internal number; V<9500 + channel> voicemail; V<1><conference number><channel> conference; T<9000 + line number> line; V<8000 + device number> other; V8000 unknown or tone",
+      "description": "Device 1 of the call segment. Usually the initiator. Extensions and hunt groups take priority over trunks.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 13,
+      "name": "Party1 Name",
+      "code_name": "party1_name",
+      "legacy_name": "Party1Name",
+      "format": "Text, UTF-8",
+      "description": "Name of the device. Internal number: the user name. Voicemail: 'VM Channel <channel number>'. Conference: 'CO Channel <conference number>.<channel number>'. Line: 'Line <line number>.<channel if applicable>'. Other: 'U<device class> <device number>.<device channel>'. Unknown or tone: 'U1 0.0'.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 14,
+      "name": "Party2 Device",
+      "code_name": "party2_device",
+      "legacy_name": "Party2Device",
+      "format": "Encoded as Party1 Device",
+      "description": "The other party for this segment. For barred calls, shows 'Barred'.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 15,
+      "name": "Party2 Name",
+      "code_name": "party2_name",
+      "legacy_name": "Party2Name",
+      "format": "Text",
+      "description": "Name of the other party. For barred calls, shows 'Barred'.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 16,
+      "name": "Hold Time",
+      "code_name": "hold_time",
+      "legacy_name": "Hold_Time",
+      "format": "Integer seconds",
+      "description": "Seconds the call was on hold during this segment.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 17,
+      "name": "Park Time",
+      "code_name": "park_time",
+      "legacy_name": "Park_Time",
+      "format": "Integer seconds",
+      "description": "Seconds the call was parked during this segment.",
+      "introduced_in": "delta_server_baseline"
+    },
+    {
+      "number": 18,
+      "name": "Authorization Valid",
+      "code_name": "authorization_valid",
+      "legacy_name": "AuthValid",
+      "format": "1 valid, 0 invalid, blank if no code used",
+      "description": "Result of the authorization code check.",
+      "introduced_in": "release_4_0",
+      "introduced_in_note": "Release 4.0 or earlier. Not confirmed which."
+    },
+    {
+      "number": 19,
+      "name": "Authorization Code",
+      "code_name": "authorization_code",
+      "legacy_name": "AuthCode",
+      "format": "Text or n/a",
+      "description": "The authorization code entered, shown as n/a regardless of the code used, for security. Blank if no code was used.",
+      "introduced_in": "release_4_0",
+      "introduced_in_note": "Release 4.0 or earlier. Not confirmed which."
+    },
+    {
+      "number": 20,
+      "name": "User Charged",
+      "code_name": "user_charged",
+      "legacy_name": "User Charged",
+      "format": "Text",
+      "description": "The user to whom the call charge is assigned. This may not be the user on the call. Fields 20 to 27 are for ISDN Advice of Charge (AoC). Blank if AoC is not used.",
+      "introduced_in": "release_4_0"
+    },
+    {
+      "number": 21,
+      "name": "Call Charge",
+      "code_name": "call_charge",
+      "legacy_name": "Call Charge",
+      "format": "Decimal",
+      "description": "Total call charge, calculated from the line cost per unit and the user markup.",
+      "introduced_in": "release_4_0"
+    },
+    {
+      "number": 22,
+      "name": "Currency",
+      "code_name": "currency",
+      "legacy_name": "Currency",
+      "format": "Text",
+      "description": "Currency. A system-wide setting.",
+      "introduced_in": "release_4_0"
+    },
+    {
+      "number": 23,
+      "name": "Amount at Last User Change",
+      "code_name": "amount_at_last_user_change",
+      "legacy_name": "Amount at Last User Change",
+      "format": "Decimal",
+      "description": "The AoC amount when the call last changed user.",
+      "introduced_in": "release_4_0"
+    },
+    {
+      "number": 24,
+      "name": "Call Units",
+      "code_name": "call_units",
+      "legacy_name": "Call Units",
+      "format": "Integer",
+      "description": "Total call units.",
+      "introduced_in": "release_4_0"
+    },
+    {
+      "number": 25,
+      "name": "Units at Last User Change",
+      "code_name": "units_at_last_user_change",
+      "legacy_name": "Units at Last User Change",
+      "format": "Integer",
+      "description": "AoC units when the call last changed user.",
+      "introduced_in": "release_4_0"
+    },
+    {
+      "number": 26,
+      "name": "Cost per Unit",
+      "code_name": "cost_per_unit",
+      "legacy_name": "Cost per Unit",
+      "format": "Integer, in 1/10,000 of a currency unit",
+      "description": "Cost per AoC unit, set per line in system configuration. Values are 1/10,000ths of a currency unit. Example: a cost per unit of 1.07 is set as 10700.",
+      "introduced_in": "release_4_0",
+      "notes": [
+        "Scaling is stated in the screenshot field reference."
+      ]
+    },
+    {
+      "number": 27,
+      "name": "Mark Up",
+      "code_name": "mark_up",
+      "legacy_name": "Mark Up",
+      "format": "Integer, in 1/100ths",
+      "description": "Markup set for the user charged. 100 is a markup factor of 1.",
+      "introduced_in": "release_4_0"
+    },
+    {
+      "number": 28,
+      "name": "External Targeting Cause",
+      "code_name": "external_targeting_cause",
+      "legacy_name": "External Targeting Cause",
+      "format": "<targeter> <reason>, for example 'U FU'",
+      "description": "What caused an external call leg and why. Targeters: HG hunt group, U user, LINE line, AA auto attendant, ICR incoming call route, RAS remote access, ? other. Reasons: fb forward on busy, fu forward unconditional, fnr forward on no response, fdnd forward on DND, CfP conference proposal, Cfd conferenced, MT mobile twinning, TW teleworker, XfP transfer proposal, Xfd transferred.",
+      "introduced_in": "release_4_2"
+    },
+    {
+      "number": 29,
+      "name": "External Targeter ID",
+      "code_name": "external_targeter_id",
+      "legacy_name": "External Targeter Id",
+      "format": "Text",
+      "description": "Name or ID of the targeter in field 28. For hunt groups and users, the name in system configuration. For an incoming call route, its Tag value, otherwise ICR.",
+      "introduced_in": "release_4_2"
+    },
+    {
+      "number": 30,
+      "name": "External Targeted Number",
+      "code_name": "external_targeted_number",
+      "legacy_name": "External Targeted Number",
+      "format": "Text",
+      "description": "The external number the system dialed on the caller's behalf, for forwarded, incoming call route targeted and mobile twinned calls. Other called fields show the original dialed number.",
+      "introduced_in": "release_4_2"
+    },
+    {
+      "number": 31,
+      "name": "Calling Party Server IP Address",
+      "code_name": "calling_party_server_ip",
+      "legacy_name": "Calling Party Server IP Address",
+      "format": "IP address",
+      "description": "IP address of the server where the calling extension is logged in. Blank if the call originated on an external trunk.",
+      "introduced_in": "release_11",
+      "introduced_in_note": "Between 4.2 and 11.0. Not confirmed which."
+    },
+    {
+      "number": 32,
+      "name": "Unique Call ID for the Caller Extension",
+      "code_name": "unique_call_id_caller",
+      "legacy_name": "Unique call ID for the caller extension",
+      "format": "Integer",
+      "description": "Unique identifier of the call on the server where the call was initiated.",
+      "introduced_in": "release_11",
+      "introduced_in_note": "Between 4.2 and 11.0. Not confirmed which."
+    },
+    {
+      "number": 33,
+      "name": "Called Party Server IP Address",
+      "code_name": "called_party_server_ip",
+      "legacy_name": "Called Party Server IP Address",
+      "format": "IP address, or blank",
+      "description": "IP address of the server where the called extension is logged in. If not an IP address, the call went to a trunk outside the IP Office network.",
+      "introduced_in": "release_11",
+      "introduced_in_note": "Between 4.2 and 11.0. Not confirmed which."
+    },
+    {
+      "number": 34,
+      "name": "Unique Call ID for the Called Extension",
+      "code_name": "unique_call_id_called",
+      "legacy_name": "Unique Call ID for the called extension",
+      "format": "Integer",
+      "description": "Unique identifier of the call on the server where the called extension is logged in.",
+      "introduced_in": "release_11",
+      "introduced_in_note": "Between 4.2 and 11.0. Not confirmed which."
+    },
+    {
+      "number": 35,
+      "name": "SMDR Record Time",
+      "code_name": "smdr_record_time",
+      "legacy_name": "SMDR Record Time",
+      "format": "YYYY/MM/DD HH:MM:SS, system time without DST offset",
+      "description": "Date and time the SMDR record was generated.",
+      "introduced_in": "release_11",
+      "introduced_in_note": "Between 4.2 and 11.0. Not confirmed which.",
+      "notes": [
+        "The field table describes system time without a DST offset. The screenshot intro text calls the same time 'UTC Time'. The two screenshots conflict; confirm on a live system."
+      ]
+    },
+    {
+      "number": 36,
+      "name": "Caller Consent Directive",
+      "code_name": "caller_consent_directive",
+      "legacy_name": "Consent directive (localised label)",
+      "format": "Integer: 0 consent not requested, 2 consent given, 6 consent denied",
+      "description": "Used for calls through an auto attendant that asks the caller for consent to a choice.",
+      "introduced_in": "release_12_x",
+      "introduced_in_note": "Release 12.x. Exact release not confirmed.",
+      "notes": [
+        "English label from the Release 12.2 field reference screenshot. The pasted reference text only had a localised label."
+      ]
+    },
+    {
+      "number": 37,
+      "name": "Calling Number Verification",
+      "code_name": "calling_number_verification",
+      "legacy_name": null,
+      "format": "A, B, C, or N/A",
+      "description": "Authentication level provided by the ISP on SIP lines set to use calling number verification (STIR/SHAKEN). N/A means no authentication information was provided. Records are still produced for calls the system rejects because authentication failed.",
+      "introduced_in": "release_12_x",
+      "introduced_in_note": "Not confirmed which release. Present in the Release 12.2 field reference.",
+      "notes": [
+        "Not in the pasted reference text. Added from the Release 12.2 field reference screenshots."
+      ]
+    }
+  ],
+  "open_questions": [
+    "Exact first IP Office firmware (1.x) that supported Delta Server SMDR.",
+    "Whether fields 18 and 19 were added in release 4.0 or in an earlier release.",
+    "The release between 4.2 and 11.0 that introduced fields 31 to 35.",
+    "The release that introduced field 36 (consent directive).",
+    "The release that introduced field 37 (calling number verification).",
+    "Whether any field 38 or higher exists.",
+    "Time zone of field 35: system time without DST, or UTC."
+  ]
+}
