@@ -2,9 +2,7 @@ import csv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from models import SMDRRecord, Base
-
-DB_FILENAME = 'smdr.db'
-DB_URL = f'sqlite:///{DB_FILENAME}'
+from config import DB_URL
 
 engine = create_engine(DB_URL)
 Session = sessionmaker(bind=engine)

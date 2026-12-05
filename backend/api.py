@@ -2,11 +2,10 @@ from fastapi import FastAPI, Query
 from sqlalchemy import create_engine, func
 from sqlalchemy.orm import sessionmaker
 from models import SMDRRecord, Base
+from config import DB_URL
 from typing import List, Optional
 from datetime import datetime
 
-DB_FILENAME = 'smdr.db'
-DB_URL = f'sqlite:///{DB_FILENAME}'
 engine = create_engine(DB_URL)
 Session = sessionmaker(bind=engine)
 

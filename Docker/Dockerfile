@@ -1,28 +1,30 @@
-# Multi-stage build for SMDR Sleuth
+# Build context is the repository root (see docker-compose.yml).
+# Source of truth: backend/ and web/ at the repo root.
 
-FROM python:3.11-slim AS backend
-WORKDIR /app
-COPY backend/requirements.txt ./requirements.txt
-RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt
-COPY backend/ backend/
-COPY entrypoint.sh /app/entrypoint.sh
-RUN python backend/db_init.py
-
-
-FROM node:20 AS frontend
+# --- Stage 1: build the React frontend ---
+FROM node:20-slim AS frontend
 WORKDIR /app/web
-COPY web/ /app/web/
-RUN npm install && npm run build
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
 
-
+# --- Stage 2: runtime (Python only; no Node, no npm, no network needed at launch) ---
 FROM python:3.11-slim
 WORKDIR /app
-COPY --from=backend /app/backend /app/backend
-COPY --from=backend /app/entrypoint.sh /app/entrypoint.sh
+
+COPY backend/requirements.txt /app/backend/requirements.txt
+RUN pip install --no-cache-dir -r /app/backend/requirements.txt
+
+COPY backend/ /app/backend/
 COPY --from=frontend /app/web/dist /app/web/dist
-COPY --from=frontend /app/web /app/web
-COPY --from=backend /app/requirements.txt ./requirements.txt
-RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt
-RUN apt-get update && apt-get install -y nodejs npm
+COPY Docker/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
+# Database and logs live here. Mount a volume on this path to keep data.
+ENV SMDR_DATA_DIR=/app/data \
+    PYTHONUNBUFFERED=1
+RUN mkdir -p /app/data
+
 EXPOSE 8000 5000 5173
 ENTRYPOINT ["bash", "/app/entrypoint.sh"]

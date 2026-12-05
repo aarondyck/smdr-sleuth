@@ -1,14 +1,19 @@
-version: '3.8'
 services:
-  smdrsleuth:
-    build: .
+  smdr-sleuth:
+    build:
+      context: ..                      # repository root
+      dockerfile: Docker/Dockerfile
+    container_name: smdr-sleuth
     ports:
-      - "8000:8000"
-      - "5000:5000"
-      - "5173:5173"
-    volumes:
-      - ./backend:/app/backend
-      - ./web:/app/web
+      - "8000:8000"   # API
+      - "5000:5000"   # SMDR TCP ingestion from IP Office
+      - "5173:5173"   # Web interface
     environment:
+      - SMDR_DATA_DIR=/app/data
       - PYTHONUNBUFFERED=1
+    volumes:
+      - smdr-data:/app/data            # database and logs survive restarts and rebuilds
     restart: unless-stopped
+
+volumes:
+  smdr-data:
