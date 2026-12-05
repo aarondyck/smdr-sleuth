@@ -73,6 +73,15 @@ Differences found between the root and Docker copies, for the consolidation:
 - `__init__.py`: the Docker copy contains a placeholder comment ("...existing code..."). The root copy is empty. Keep the root version.
 - `web/vite.config.js`: the Docker copy adds `allowedHosts: 'all'`. This setting is for the Vite dev server only. The production container serves the built files with `serve`, so move the setting only if the dev server is used behind a proxy.
 
+## Verified against the Avaya SMDR documentation
+
+- **Field count is 37.** Newer fields are appended at the end, so older records can be shorter. Missing trailing fields are stored as NULL, and the listener accepts them.
+- **Line ending is CR LF (0x0D 0x0A).** The listener strips the CR. The simulator sends CR LF.
+- **Call ID** starts at 1,000,000 and resets after each system restart. Records for one call share the Call ID, and `/calls` groups them on that basis.
+- **Output order is not call-start order.** Records are written when each call leg ends. `/calls` sorts by call start time, so this is handled.
+- **Cost fields use scaled units.** `cost_per_unit` is in 1/10,000 of a currency unit, and `mark_up` is in 1/100. The data is stored as sent. Scaling belongs in the display layer and is not done yet.
+- **Field 35 (SMDR Record Time)** is documented as system time without DST. The documentation's intro also mentions UTC. The source is inconsistent here, so check it against a real system before relying on it.
+
 ## Phase 0: Triage and decisions
 
 **Goal:** Unblock the user in issue #1 and make the decisions the later phases depend on.
@@ -98,6 +107,8 @@ Post a short reply on issue #1 asking the reporter to confirm the Docker image v
 ## Phase 1: Fix the install failure and consolidate the code
 
 **Goal:** A fresh `docker compose up` records calls, and there is only one copy of each source file.
+
+**Status:** Done on branch `fix/issue-1-db-path`, not yet pushed. Shared parser in `backend/smdr_parser.py`; duplicate root and `Docker/` sources removed.
 
 ### 1.1 Fix the database path
 
@@ -193,7 +204,7 @@ If the database cannot be opened or the schema cannot be created, log the error 
 
 - Add authentication to the API and web UI (HTTP basic auth at the reverse proxy is the lowest-effort option; app-level login is the long-term option).
 - Make the sample nginx or Caddy config enable HTTPS with a clear path for certificates. Caddy handles certificates automatically and is the simplest choice for a LAN.
-- Run the container as a non-root user. The current Dockerfile runs as root.
+- Run the container as a non-root user. **Done:** the image runs as `smdr` (UID 10001); only `/app/data` is writable by it.
 
 **Done when:** A default install is reachable only from the LAN, and the README explains how to add authentication and HTTPS.
 
@@ -217,11 +228,13 @@ If the database cannot be opened or the schema cannot be created, log the error 
 
 **Goal:** Changes are checked automatically before a Docker image is published.
 
+**Status:** In place on `fix/issue-1-db-path`: 25 pytest tests, a GitHub Actions workflow (backend tests, frontend lint and build, container smoke test), and `scripts/smoke_test.sh`. Not yet run on GitHub.
+
 ### 6.1 Tests
 
-- Convert `backend/smdr_test.py` into a `pytest` suite. Keep its field list and type conversions as test cases.
+- Convert `backend/smdr_test.py` into a `pytest` suite. **Done differently:** the field list and conversions moved to `backend/smdr_parser.py`, which the listener, the importer and `smdr_test.py` now share. The suite lives in `backend/tests/`. `smdr_test.py` stays as a manual paste-a-line tool.
 - Add tests for: parsing a sample SMDR record, skipping malformed lines, writing a record to a temporary database, and the API `/records` and `/calls` endpoints with filters.
-- Add a small simulator script that sends sample SMDR records to the TCP port. Use it in the end-to-end test.
+- Add a small simulator script that sends sample SMDR records to the TCP port. Use it in the end-to-end test. **Done:** `scripts/smdr_simulator.py`.
 
 ### 6.2 CI with GitHub Actions
 
@@ -230,7 +243,7 @@ Create `.github/workflows/ci.yml` that runs on every push and pull request:
 1. Install Python dependencies and run `pytest`.
 2. Install Node dependencies and run `npm run lint` and `npm run build` in `web/`.
 3. Build the Docker image (no push).
-4. Start the container and run the simulator against it, then query `/api/records`.
+4. Start the container and run `scripts/smoke_test.sh`, which sends simulated records and checks that `/calls` returns them.
 
 **Done when:** CI is green on `main`, and a deliberately broken parser change fails the build.
 

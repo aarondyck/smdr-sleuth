@@ -5,9 +5,14 @@
     # Enable HTTPS automatically
     tls <CERT_EMAIL>
 
-    # Frontend (React build)
-    reverse_proxy / http://<FRONTEND_IP>:5173
+    # Backend (FastAPI): the API routes used by the web UI
+    @api path /calls /calls/* /records /records/*
+    handle @api {
+        reverse_proxy http://<BACKEND_IP>:8000
+    }
 
-    # Backend (FastAPI)
-    reverse_proxy /api/* http://<BACKEND_IP>:8000
+    # Frontend (React build)
+    handle {
+        reverse_proxy http://<FRONTEND_IP>:5173
+    }
 }

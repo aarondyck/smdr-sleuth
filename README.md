@@ -72,8 +72,18 @@ http {
             proxy_set_header X-Forwarded-Proto $scheme;
         }
 
-        location /api/ {
-            proxy_pass http://smdr-sleuth:8000/api/;
+        # API routes used by the web UI. The frontend container also proxies
+        # these, so routing everything to port 5173 works too.
+        location /calls {
+            proxy_pass http://smdr-sleuth:8000;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /records {
+            proxy_pass http://smdr-sleuth:8000;
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -210,8 +220,18 @@ http {
             proxy_set_header X-Forwarded-Proto $scheme;
         }
 
-        location /api/ {
-            proxy_pass http://smdr-sleuth:8000/api/;
+        # API routes used by the web UI. The frontend container also proxies
+        # these, so routing everything to port 5173 works too.
+        location /calls {
+            proxy_pass http://smdr-sleuth:8000;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /records {
+            proxy_pass http://smdr-sleuth:8000;
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -294,13 +314,47 @@ docker-compose -f Docker/docker-compose.yml up -d
 Sample configs for Nginx, Caddy, Traefik, Apache, HAProxy, and Envoy are available in the `Docker` folder. Use these to route traffic and enable SSL if desired.
 
 ## Configuration
+- `SMDR_DATA_DIR` sets where `smdr.db` is stored. The image uses `/app/data`, which the compose file mounts as the `smdr-data` volume.
 - Update environment variables and config files as needed for your deployment.
 - Replace IP addresses and certificate paths in reverse proxy configs.
 
+## Upgrading from an earlier image
+
+The container now runs as user `smdr` (UID 10001). A data volume created by an earlier image is owned by root, so the new container exits at startup with a permission error on `smdr.db`. Give the volume to the new user once, and keep the data:
+
+```bash
+docker run --rm -v smdr-sleuth_smdr-data:/app/data alpine chown -R 10001:10001 /app/data
+docker compose -f Docker/docker-compose.yml up -d
+```
+
+The volume name is `<compose project>_smdr-data`. Check it with `docker volume ls`.
+
+## Web and API routes
+
+The web UI and the API share one origin in the container. Port 5173 serves the React app and forwards `/calls` and `/records` to the API on port 8000. Reverse proxies need to route those two paths to the API and everything else to the UI, or to port 5173 alone.
+
+## Testing
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests use a temporary database and never touch `backend/data` or the Docker volume. `scripts/smdr_simulator.py` sends simulated IP Office records to the TCP port, and `scripts/smoke_test.sh` checks a running instance end to end:
+
+```bash
+scripts/smoke_test.sh 127.0.0.1 5000 5173 5
+```
+
+CI (`.github/workflows/ci.yml`) runs the backend tests, the frontend lint and build, and the container smoke test.
+
 ## Application Structure
-- `backend/`: Python backend (FastAPI, SQLAlchemy, SMDR ingestion)
+- `backend/`: Python backend (FastAPI, SQLAlchemy, SMDR ingestion). `smdr_parser.py` holds the field list and type conversions shared by the listener and the importer.
+- `backend/tests/`: pytest suite
 - `web/`: React frontend
-- `Docker/`: Dockerfile, entrypoint.sh, docker-compose.yml, reverse proxy configs
+- `scripts/`: SMDR simulator and smoke test
+- `Docker/`: Dockerfile, entrypoint.sh, serve_ui.py (web server and API proxy), docker-compose.yml, reverse proxy configs
 
 ## Support
 For issues or feature requests, open an issue on GitHub or contact the maintainer.

@@ -52,7 +52,7 @@ function App() {
         });
         setCalls(data);
         setTotal(data.length < pageSize ? (page - 1) * pageSize + data.length : page * pageSize + 1); // Approximate
-      } catch (err) {
+      } catch {
         setCalls([]);
       }
       setLoading(false);

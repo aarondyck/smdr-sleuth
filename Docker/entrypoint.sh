@@ -9,6 +9,7 @@ echo "Data directory: ${SMDR_DATA_DIR}"
 
 # Create or update the schema on every start. create_all is idempotent,
 # so an existing database is left intact and a missing table is created.
+# set -e stops the container here if the schema cannot be created.
 echo "Initializing database..."
 python db_init.py
 
@@ -18,7 +19,7 @@ uvicorn api:app --host 0.0.0.0 --port 8000 &
 echo "Starting SMDR TCP server on port 5000..."
 python smdr_server.py &
 
-echo "Starting frontend on port 5173 (pre-built files)..."
-python -m http.server 5173 --bind 0.0.0.0 --directory /app/web/dist &
+echo "Starting web UI on port 5173 (pre-built files, /calls and /records proxied to the backend)..."
+python /app/serve_ui.py &
 
 wait

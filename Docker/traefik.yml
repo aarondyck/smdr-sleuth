@@ -10,12 +10,12 @@ entryPoints:
 http:
   routers:
     frontend:
-      rule: "PathPrefix(`/`)",
+      rule: "PathPrefix(`/`)"
       service: frontend
       entryPoints:
         - web
     backend:
-      rule: "PathPrefix(`/api/`)"
+      rule: "PathPrefix(`/calls`) || PathPrefix(`/records`)"
       service: backend
       entryPoints:
         - web

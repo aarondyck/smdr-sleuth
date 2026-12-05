@@ -31,3 +31,6 @@ Thumbs.db
 # Private working notes
 PROJECT.md
 REQUIREMENTS.md
+
+# Test and tool caches
+.pytest_cache/

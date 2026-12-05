@@ -21,7 +21,11 @@ static_resources:
               domains: ["*"]
               routes:
               - match:
-                  prefix: "/api/"
+                  prefix: "/calls"
+                route:
+                  cluster: backend
+              - match:
+                  prefix: "/records"
                 route:
                   cluster: backend
               - match:
